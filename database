@@ -1,0 +1,131 @@
+-- 1. Database Creation
+CREATE DATABASE IF NOT EXISTS SystemB;
+USE SystemB;
+
+
+CREATE TABLE users (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    -- Login & Account Info
+    email VARCHAR(100) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    user_type ENUM('Customer', 'Admin') NOT NULL DEFAULT 'Customer',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- Sender Legal Profile [cite: 7]
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    middle_name VARCHAR(50),
+    suffix VARCHAR(20),
+    dob DATE NOT NULL,
+    passport_number VARCHAR(50),
+    date_issued DATE,
+    expiry_date DATE,
+    place_issued VARCHAR(100),
+    contact_number VARCHAR(50) NOT NULL,
+    address_abroad TEXT,
+    address_philippines TEXT,
+    entity_type ENUM('Individual','Sole Proprietor','Partnership','Corporation') NOT NULL DEFAULT 'Individual'
+);
+
+-- 3. Forwarders Table 
+CREATE TABLE forwarders (
+    forwarder_id INT AUTO_INCREMENT PRIMARY KEY,
+    company_name VARCHAR(100) NOT NULL,
+    country_origin VARCHAR(50),
+    contact_number VARCHAR(20),
+    status ENUM('Active', 'Inactive') DEFAULT 'Active'
+);
+
+-- 4. Recipients Table 
+CREATE TABLE recipients (
+    recipient_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT, -- Links to the Sender (User)
+    family_name VARCHAR(100) NOT NULL,
+    given_name VARCHAR(100) NOT NULL,
+    middle_name VARCHAR(100),
+    suffix VARCHAR(20),
+    contact_number VARCHAR(50) NOT NULL,
+    email VARCHAR(100),
+    address_philippines TEXT NOT NULL,
+    relationship_to_sender VARCHAR(50) NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- 5. Unified Shipments Table
+-- Combines logistics tracking with BOC data requirement
+CREATE TABLE shipments (
+    shipment_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT,
+    recipient_id INT,
+    forwarder_id INT,
+    tracking_no VARCHAR(100) UNIQUE NOT NULL,
+    mbl_mawb_number VARCHAR(100),
+    mode_of_shipment ENUM('Air','Sea') NOT NULL,
+    status ENUM('Pending', 'Paid', 'Picked Up', 'In Transit', 'Delivered') DEFAULT 'Pending',
+    -- Logistics & Shipping Details
+    consolidator_name VARCHAR(100),
+    deconsolidator_name VARCHAR(100),
+    departure_date DATE,
+    arrival_date DATE,
+    vessel_aircraft_name VARCHAR(100),
+    container_number VARCHAR(100),
+    -- Measurements & Costs
+    gross_weight DECIMAL(10,2),
+    net_weight DECIMAL(10,2),
+    cbm_measurement DECIMAL(10,2),
+    insurance_value DECIMAL(12,2),
+    freight_cost DECIMAL(12,2),
+    currency VARCHAR(10) DEFAULT 'PHP',
+    payment_method VARCHAR(50),
+    payment_date DATETIME NULL,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL,
+    FOREIGN KEY (recipient_id) REFERENCES recipients(recipient_id),
+    FOREIGN KEY (forwarder_id) REFERENCES forwarders(forwarder_id)
+);
+
+-- 6. Box & Item Management
+CREATE TABLE boxes (
+    box_id INT AUTO_INCREMENT PRIMARY KEY,
+    shipment_id INT,
+    box_number VARCHAR(50) NOT NULL,
+    total_value DECIMAL(12,2) NOT NULL,
+    availment_type ENUM('1st','2nd','3rd','De Minimis','None') NOT NULL,
+    FOREIGN KEY (shipment_id) REFERENCES shipments(shipment_id) ON DELETE CASCADE
+);
+
+CREATE TABLE items (
+    item_id INT AUTO_INCREMENT PRIMARY KEY,
+    box_id INT,
+    quantity INT NOT NULL,
+    unit_of_measure VARCHAR(50) NOT NULL,
+    description VARCHAR(255) NOT NULL,
+    item_condition ENUM('New','Used') NOT NULL,
+    value_php DECIMAL(12,2) NOT NULL,
+    FOREIGN KEY (box_id) REFERENCES boxes(box_id) ON DELETE CASCADE
+);
+
+-- 7. Charges & Compliance
+CREATE TABLE charges (
+    charge_id INT AUTO_INCREMENT PRIMARY KEY,
+    shipment_id INT,
+    customs_duty DECIMAL(12,2) DEFAULT 0,
+    vat DECIMAL(12,2) DEFAULT 0,
+    excise_tax DECIMAL(12,2) DEFAULT 0,
+    service_fee DECIMAL(12,2) DEFAULT 250.00,
+    other_charges DECIMAL(12,2) DEFAULT 0,
+    surcharge DECIMAL(12,2) DEFAULT 0,
+    total_charges DECIMAL(12,2) GENERATED ALWAYS AS 
+        (customs_duty + vat + excise_tax + service_fee + other_charges + surcharge) STORED,
+    FOREIGN KEY (shipment_id) REFERENCES shipments(shipment_id) ON DELETE CASCADE
+);
+
+CREATE TABLE compliance_logs (
+    compliance_id INT AUTO_INCREMENT PRIMARY KEY,
+    shipment_id INT,
+    rule_checked VARCHAR(100) NOT NULL,
+    status ENUM('Pass','Fail') NOT NULL,
+    remarks TEXT,
+    FOREIGN KEY (shipment_id) REFERENCES shipments(shipment_id) ON DELETE CASCADE
+);
+
+-- 8. Default Data [cite: 6]
+INSERT INTO forwarders (company_name) VALUES ('J&T Express'), ('Flash Express');
