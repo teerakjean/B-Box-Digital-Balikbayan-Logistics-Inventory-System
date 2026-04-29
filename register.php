@@ -75,17 +75,28 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <form method="POST" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <input type="text" name="first_name" placeholder="First Name" required class="w-full p-3 bg-gray-50 border rounded-xl focus:ring-2 focus:ring-[#4884f0] outline-none">
-                <input type="text" name="last_name" placeholder="Last Name" required class="w-full p-3 bg-gray-50 border rounded-xl focus:ring-2 focus:ring-[#4884f0] outline-none">
-            </div>
-            <input type="text" name="middle_name" placeholder="Middle Name (Optional)" class="w-full p-3 bg-gray-50 border rounded-xl focus:ring-2 focus:ring-[#4884f0] outline-none">
+                <input type="text" name="middle_name" placeholder="Middle Name (Optional)" required class="w-full p-3 bg-gray-50 border rounded-xl focus:ring-2 focus:ring-[#4884f0] outline-none">
+            </div>                                          
+            <input type="text" name="last_name" placeholder="Last Name" class="w-full p-3 bg-gray-50 border rounded-xl focus:ring-2 focus:ring-[#4884f0] outline-none">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <input type="date" name="dob" required class="w-full p-3 bg-gray-50 border rounded-xl outline-none">
                 <input type="email" name="email" placeholder="Email" required class="w-full p-3 bg-gray-50 border rounded-xl outline-none">
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <input type="password" name="password" placeholder="Password" required class="w-full p-3 bg-gray-50 border rounded-xl outline-none">
-                <input type="password" name="confirm_password" placeholder="Confirm" required class="w-full p-3 bg-gray-50 border rounded-xl outline-none">
+                <div class="relative">
+                    <input type="password" id="reg-password" name="password" placeholder="Password" required class="w-full p-3 bg-gray-50 border rounded-xl outline-none focus:ring-2 focus:ring-[#4884f0]">
+                    <button type="button" onclick="togglePassword('reg-password', 'eye-reg')" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
+                        <i id="eye-reg" data-lucide="eye" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="relative">
+                    <input type="password" id="confirm-password" name="confirm_password" placeholder="Confirm" required class="w-full p-3 bg-gray-50 border rounded-xl outline-none focus:ring-2 focus:ring-[#4884f0]">
+                    <button type="button" onclick="togglePassword('confirm-password', 'eye-conf')" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
+                        <i id="eye-conf" data-lucide="eye" class="w-4 h-4"></i>
+                    </button>
+                </div>
             </div>
+
             <button type="submit" class="w-full brand-bg text-white py-4 mt-4 rounded-xl font-bold text-lg hover:opacity-90 shadow-lg shadow-blue-200">
                 Register Now
             </button>
@@ -94,5 +105,21 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             <p class="text-gray-600">Already have an account? <a href="index.php" class="brand-text font-bold hover:underline">Login here</a></p>
         </div>
     </div>
+    <script>
+        function togglePassword(inputId, iconId) {
+            const passwordInput = document.getElementById(inputId);
+            const eyeIcon = document.getElementById(iconId);
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+        lucide.createIcons();
+    </script>
 </body>
 </html>
